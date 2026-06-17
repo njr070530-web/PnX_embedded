@@ -14,6 +14,17 @@
 //HINT:debug
 modules::MsgAhrs debug_ahrs{};
 modules::MsgRemoter debug_remoter{};
+
+extern "C" volatile uint16_t debug_dr16_ch0;
+extern "C" volatile uint16_t debug_dr16_ch1;
+extern "C" volatile uint16_t debug_dr16_ch2;
+extern "C" volatile uint16_t debug_dr16_ch3;
+extern "C" volatile uint16_t debug_dr16_s1;
+extern "C" volatile uint16_t debug_dr16_s2;
+extern "C" volatile uint32_t debug_dr16_rx_count;
+extern "C" volatile uint32_t debug_dr16_timeout_count;
+extern "C" volatile uint32_t debug_dr16_last_rx_size;
+
 namespace {
 alignas(8) uint8_t g_stack[4096]{};
 os::Thread g_thread{};
@@ -56,8 +67,10 @@ void smoke_thread(uint32_t) {
 
   devices::DjiMotorHandler::instance().register_motor(&g_motor);
   g_motor.gear_box_ = devices::GearBox::None;
-  g_motor.max_current = 0;
-  g_motor.control_mode = devices::ActuatorMode::Relax;
+  g_motor.speed_pid_.tuning(500.0f, 0.0f, 0.0f);
+  g_motor.speed_set = 3.0f;
+  g_motor.max_current = 3000;
+  g_motor.control_mode = devices::ActuatorMode::Speed;
 
   os::Topic* ahrs_topic = os::find_topic("ahrs");
 
@@ -89,9 +102,9 @@ void smoke_thread(uint32_t) {
     const bool motor_online = g_motor.alive_check() == devices::State::Online;
 
     if (print_now) {
-      char buf[256];
+      char buf[320];
       std::snprintf(buf, sizeof(buf),
-                    "[%lu] can=%lu ahrs=%u/%u imu_rpy=%ld,%ld,%ld rem=%u/%u off=%u ctrl=%u lx=%ld ly=%ld rx=%ld ry=%ld motor=%u spd=%ld\r\n",
+                    "[%lu] can=%lu ahrs=%u/%u imu_rpy=%ld,%ld,%ld rem=%u/%u off=%u ctrl=%u lx=%ld ly=%ld rx=%ld ry=%ld raw=%u,%u,%u,%u sw=%u,%u drx=%lu dto=%lu dsz=%lu motor=%u spd=%ld cur=%d\r\n",
                     static_cast<unsigned long>(tick),
                     static_cast<unsigned long>(g_can_rx_count),
                     ahrs_sub != nullptr ? 1u : 0u,
@@ -107,8 +120,18 @@ void smoke_thread(uint32_t) {
                     static_cast<long>(remoter.left_y * 1000),
                     static_cast<long>(remoter.right_x * 1000),
                     static_cast<long>(remoter.right_y * 1000),
+                    static_cast<unsigned>(debug_dr16_ch0),
+                    static_cast<unsigned>(debug_dr16_ch1),
+                    static_cast<unsigned>(debug_dr16_ch2),
+                    static_cast<unsigned>(debug_dr16_ch3),
+                    static_cast<unsigned>(debug_dr16_s1),
+                    static_cast<unsigned>(debug_dr16_s2),
+                    static_cast<unsigned long>(debug_dr16_rx_count),
+                    static_cast<unsigned long>(debug_dr16_timeout_count),
+                    static_cast<unsigned long>(debug_dr16_last_rx_size),
                     motor_online ? 1u : 0u,
-                    static_cast<long>(g_motor.feedback.speed_fdb * 1000));
+                    static_cast<long>(g_motor.feedback.speed_fdb * 1000),
+                    static_cast<int>(g_motor.current_set));
       uart_print(buf);
     }
 

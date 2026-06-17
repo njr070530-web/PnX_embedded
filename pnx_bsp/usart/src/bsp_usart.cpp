@@ -6,14 +6,13 @@
 #include "os.hpp"
 #include "usart.h"
 
-#include <cstdint>
 #include <cstring>
+
+extern DMA_HandleTypeDef hdma_usart1_rx;
+extern DMA_HandleTypeDef hdma_usart1_tx;
 
 extern DMA_HandleTypeDef hdma_uart5_rx;
 extern DMA_HandleTypeDef hdma_uart7_rx;
-extern DMA_HandleTypeDef hdma_uart7_tx;
-extern DMA_HandleTypeDef hdma_usart1_rx;
-extern DMA_HandleTypeDef hdma_usart1_tx;
 
 namespace {
 
@@ -68,48 +67,34 @@ bsp::UartPort port_from_handle(UART_HandleTypeDef* huart) {
     return bsp::UartPort::Usart1;
 }
 
-void setup_dma_interrupts(DMA_HandleTypeDef* rx, DMA_HandleTypeDef* tx) {
-    if (rx != nullptr) {
-        __HAL_DMA_DISABLE_IT(rx, DMA_IT_HT);
-        __HAL_DMA_ENABLE_IT(rx, DMA_IT_TC);
-    }
-    if (tx != nullptr) {
-        __HAL_DMA_DISABLE_IT(tx, DMA_IT_HT);
-        __HAL_DMA_ENABLE_IT(tx, DMA_IT_TC);
-    }
-}
-
 void setup_dma(UART_HandleTypeDef* huart) {
     if (huart == &huart1) {
-        setup_dma_interrupts(&hdma_usart1_rx, &hdma_usart1_tx);
-    } else if (huart == &huart5) {
-        setup_dma_interrupts(&hdma_uart5_rx, nullptr);
-    } else if (huart == &huart7) {
-        setup_dma_interrupts(&hdma_uart7_rx, &hdma_uart7_tx);
+        __HAL_DMA_DISABLE_IT(&hdma_usart1_rx, DMA_IT_HT);
+        __HAL_DMA_ENABLE_IT(&hdma_usart1_rx, DMA_IT_TC);
+        __HAL_DMA_DISABLE_IT(&hdma_usart1_tx, DMA_IT_HT);
+        __HAL_DMA_ENABLE_IT(&hdma_usart1_tx, DMA_IT_TC);
+    }
+    if( huart == &huart5) {
+        __HAL_DMA_DISABLE_IT(&hdma_uart5_rx, DMA_IT_HT);
+        __HAL_DMA_ENABLE_IT(&hdma_uart5_rx, DMA_IT_TC);
+        // __HALDMA_DISABLE_IT(&hdma_uart5_tx, DMA_IT_HT);
+        // __HAL_DMA_ENABLE_IT(&hdma_uart5_tx, DMA_IT_TC);
+        //NOTE: 5tx没开，7tx开了
+    }
+    if( huart == &huart7) {
+        __HAL_DMA_DISABLE_IT(&hdma_uart7_rx, DMA_IT_HT);
+        __HAL_DMA_ENABLE_IT(&hdma_uart7_rx, DMA_IT_TC);
+        // __HALDMA_DISABLE_IT(&hdma_uart7_tx, DMA_IT_HT);
+        // __HAL_DMA_ENABLE_IT(&hdma_uart7_tx, DMA_IT_TC);
     }
 }
 
-void cache_maintain_rx_buffer(uint8_t* buffer, size_t len, bool clean) {
+void invalidate_rx_cache(uint8_t* buffer, size_t len) {
 #if (__DCACHE_PRESENT == 1U)
-    if (buffer == nullptr || len == 0) {
-        return;
-    }
-    constexpr uintptr_t kCacheLineSize = 32U;
-    const uintptr_t raw_start = reinterpret_cast<uintptr_t>(buffer);
-    const uintptr_t start = raw_start & ~(kCacheLineSize - 1U);
-    const uintptr_t raw_end = raw_start + len;
-    const uintptr_t end = (raw_end + kCacheLineSize - 1U) & ~(kCacheLineSize - 1U);
-    auto* aligned_start = reinterpret_cast<uint32_t*>(start);
-    const auto aligned_len = static_cast<int32_t>(end - start);
-    if (clean) {
-        SCB_CleanInvalidateDCache_by_Addr(aligned_start, aligned_len);
-    } else {
-        SCB_InvalidateDCache_by_Addr(aligned_start, aligned_len);
-    }
+    SCB_InvalidateDCache_by_Addr(reinterpret_cast<uint32_t*>(buffer), static_cast<int32_t>(len));
 #else
     (void)buffer;
     (void)len;
-    (void)clean;
 #endif
 }
 
@@ -175,7 +160,6 @@ Status usart_start_rx_to_idle(UartPort port, uint8_t* buffer, size_t len, UartRx
     ctx->rx_user_data = user_data;
     ctx->notify_sem = notify_sem;
 
-    cache_maintain_rx_buffer(buffer, len, true);
     if (HAL_UARTEx_ReceiveToIdle_DMA(huart, buffer, static_cast<uint16_t>(len)) != HAL_OK) {
         return Status::Error;
     }
@@ -188,7 +172,6 @@ Status usart_restart_rx(UartPort port) {
     if (ctx == nullptr || huart == nullptr || ctx->rx_buffer == nullptr || ctx->rx_buffer_len == 0) {
         return Status::InvalidArg;
     }
-    cache_maintain_rx_buffer(ctx->rx_buffer, ctx->rx_buffer_len, true);
     if (HAL_UARTEx_ReceiveToIdle_DMA(huart, ctx->rx_buffer,
                                        static_cast<uint16_t>(ctx->rx_buffer_len)) != HAL_OK) {
         return Status::Error;
@@ -205,7 +188,7 @@ extern "C" void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef* huart, uint16_t s
         return;
     }
 
-    cache_maintain_rx_buffer(ctx->rx_buffer, size, false);
+    invalidate_rx_cache(ctx->rx_buffer, size);
 
     if (ctx->notify_sem != nullptr) {
         os::sem_give(ctx->notify_sem);
