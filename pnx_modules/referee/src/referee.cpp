@@ -2,9 +2,19 @@
 
 #include "crc.hpp"
 
+#include <cstddef>
 #include <cstring>
 
 namespace modules {
+
+namespace {
+
+constexpr size_t kRefereeRxBufferSize = 256;
+
+uint8_t g_referee_rx_buffer[kRefereeRxBufferSize]
+    __attribute__((section(".dma_buffer"), aligned(32)));
+
+}  // namespace
 
 Referee& Referee::instance() {
   static Referee inst;
@@ -33,10 +43,13 @@ os::Status Referee::create_resources() {
     return os::Status::Error;
   }
 
+  std::memset(g_referee_rx_buffer, 0, sizeof(g_referee_rx_buffer));
+  rx_buffer_ = g_referee_rx_buffer;
+
   if (bsp::usart_init_impl(config_.uart_port, bsp::UartMode::Dma) != bsp::Status::Ok) {
     return os::Status::Error;
   }
-  if (bsp::usart_start_rx_to_idle(config_.uart_port, rx_buffer_, sizeof(rx_buffer_),
+  if (bsp::usart_start_rx_to_idle(config_.uart_port, rx_buffer_, kRefereeRxBufferSize,
                                   uart_rx_callback, nullptr, nullptr) != bsp::Status::Ok) {
     return os::Status::Error;
   }

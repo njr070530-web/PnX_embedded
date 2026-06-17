@@ -35,7 +35,7 @@ class Referee {
 
   os::Topic* referee_topic_ = nullptr;
   RefereeRingBuffer rx_fifo_{};
-  alignas(4) uint8_t rx_buffer_[256]{};
+  uint8_t* rx_buffer_ = nullptr;
 
   bool initialized_ = false;
 };
