@@ -1,0 +1,29 @@
+#pragma once
+
+// 与 pnx_embedded.ioc 保持同步
+
+#define BSP_CPU_FREQ_MHZ 192
+
+#define BSP_DWT_ENABLE 1
+
+#define BSP_CAN_ENABLE_BUS1 1
+#define BSP_CAN_ENABLE_BUS2 1
+#define BSP_CAN_ENABLE_BUS3 1
+
+#define BSP_UART_ENABLE_USART1 1
+#define BSP_UART_ENABLE_UART5  0//TODO:0
+#define BSP_UART_ENABLE_UART7  0
+
+#define BSP_SPI_ENABLE_SPI2 1
+#define BSP_SPI_ENABLE_SPI6 1
+
+#define BSP_PWM_ENABLE_TIM12_CH2 1
+
+#define BSP_ADC_ENABLE_ADC1 0
+
+#define BSP_I2C_ENABLE_I2C1 0
+#define BSP_I2C_ENABLE_I2C2 0
+#define BSP_I2C_ENABLE_I2C3 0
+#define BSP_I2C_ENABLE_I2C4 0
+
+#define BSP_WS2812_ENABLE 1

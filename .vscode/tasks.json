@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+        "label": "flash-openocd",
+        "type": "shell",
+        "command": "openocd",
+        "args": [
+            "-f",
+            "interface/cmsis-dap.cfg",//stlink.cfg",//cmsis-dap.cfg
+            "-c",
+            "adapter speed 500",
+            "-f",
+            "target/stm32h7x.cfg",
+            "-c",
+            "program build/Debug/pnx_embedded.elf reset exit"
+        ],
+        "problemMatcher": []
+    }
+]
+}

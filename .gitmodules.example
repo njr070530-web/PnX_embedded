@@ -1,0 +1,34 @@
+# 拆分为 submodule 后的 .gitmodules 示例
+# 将各 <url> 替换为实际 GitHub 仓库地址后，重命名为 .gitmodules
+
+[submodule "pnx_configs"]
+	path = pnx_configs
+	url = <url>/pnx_configs.git
+
+[submodule "pnx_os"]
+	path = pnx_os
+	url = <url>/pnx_os.git
+
+[submodule "pnx_libraries"]
+	path = pnx_libraries
+	url = <url>/pnx_libraries.git
+
+[submodule "pnx_bsp"]
+	path = pnx_bsp
+	url = <url>/pnx_bsp.git
+
+[submodule "pnx_devices"]
+	path = pnx_devices
+	url = <url>/pnx_devices.git
+
+[submodule "pnx_modules"]
+	path = pnx_modules
+	url = <url>/pnx_modules.git
+
+[submodule "pnx_application"]
+	path = pnx_application
+	url = <url>/pnx_application.git
+
+[submodule "pnx_tasks"]
+	path = pnx_tasks
+	url = <url>/pnx_tasks.git

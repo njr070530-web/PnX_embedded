@@ -1,0 +1,21 @@
+{
+    "editor.multiCursorModifier": "alt",
+    "editor.gotoLocation.multipleDefinitions": "goto",
+
+    "C_Cpp.intelliSenseEngine": "disabled",
+    "C_Cpp.errorSquiggles": "disabled",
+
+    "cmake.cmakePath": "cmake",
+    "cmake.useCMakePresets": "always",
+    "cmake.sourceDirectory": "${workspaceFolder}",
+    "cmake.configureOnOpen": false,
+    "cmake.loggingLevel": "debug",
+
+    "clangd.arguments": [
+        "--compile-commands-dir=${workspaceFolder}/build/Debug",
+        "--background-index",
+        "--query-driver=**/*arm-none-eabi-g*,C:/PROGRA~2/ARMGNU~1/**/bin/AR*.EXE,C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/13.2 Rel1/bin/arm-none-eabi-gcc.exe,C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/13.2 Rel1/bin/arm-none-eabi-g++.exe",
+        "--header-insertion=never",
+        "--completion-style=detailed"
+    ]
+}

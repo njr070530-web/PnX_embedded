@@ -1,0 +1,7 @@
+/build/
+/build_*/
+*.elf
+*.map
+*.o
+*.a
+compile_commands.json
